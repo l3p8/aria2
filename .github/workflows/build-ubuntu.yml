@@ -1,0 +1,68 @@
+name: Build aria2 (Ubuntu 26.04 x64)
+
+on:
+  push:
+    branches: [ master ]
+  pull_request:
+    branches: [ master ]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  build-ubuntu-2604-x64:
+    runs-on: ubuntu-26.04
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v7
+        # If running from a separate repo instead of a fork of aria2/aria2, uncomment:
+        # with:
+        #   repository: aria2/aria2
+
+      - name: Install build dependencies
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y --no-install-recommends \
+            build-essential \
+            autoconf \
+            automake \
+            autotools-dev \
+            autopoint \
+            libtool \
+            pkg-config \
+            libgnutls28-dev \
+            nettle-dev \
+            libgmp-dev \
+            libssh2-1-dev \
+            libc-ares-dev \
+            libxml2-dev \
+            zlib1g-dev \
+            libsqlite3-dev \
+            libcppunit-dev
+
+      - name: Generate configure script
+        run: autoreconf -i
+
+      - name: Configure
+        run: ./configure
+
+      - name: Build
+        run: make -j"$(nproc)"
+
+      - name: Run tests
+        run: make -j"$(nproc)" check
+
+      - name: Stage binary
+        run: |
+          mkdir -p out
+          cp src/aria2c out/aria2c
+          strip out/aria2c
+          ./out/aria2c --version
+
+      - name: Upload artifact
+        uses: actions/upload-artifact@v7
+        with:
+          name: aria2c-ubuntu-26.04-x64
+          path: out/aria2c
